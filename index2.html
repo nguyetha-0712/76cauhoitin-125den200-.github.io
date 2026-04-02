@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Ôn Tập Tin Học - Excel & PowerPoint</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #f0f7ff;
+            color: #1e3a8a;
+        }
+
+        .bg-blue-primary { background-color: #3b82f6; }
+        .text-pink-accent { color: #f472b6; }
+        .bg-pink-accent { background-color: #f472b6; }
+        
+        .card {
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(59, 130, 246, 0.15);
+        }
+
+        .option-btn {
+            transition: all 0.25s ease;
+            border: 2px solid #e2e8f0;
+            text-align: left;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+            transform: translateY(-2px);
+        }
+
+        .correct {
+            background-color: #dcfce7 !important;
+            border-color: #22c55e !important;
+            color: #166534 !important;
+        }
+
+        .wrong {
+            background-color: #fee2e2 !important;
+            border-color: #ef4444 !important;
+            color: #991b1b !important;
+        }
+
+        .animate-pop {
+            animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.95); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="w-full max-w-3xl card p-6 md:p-10 relative overflow-hidden">
+        <!-- Header -->
+        <div id="game-header" class="hidden flex justify-between items-center mb-6 border-b pb-4">
+            <div class="flex flex-col">
+                <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Trạng thái</span>
+                <div class="text-lg font-bold flex items-center gap-2">
+                    <span class="text-pink-accent">🌸</span>
+                    <span id="score-display">Điểm: 0</span>
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Tiến trình</span>
+                <div class="text-blue-600 font-bold text-lg">
+                    Câu: <span id="current-q">1</span>/76
+                </div>
+            </div>
+        </div>
+
+        <!-- Màn hình bắt đầu -->
+        <div id="start-screen" class="text-center space-y-8 py-10">
+            <div class="inline-block p-4 bg-blue-50 rounded-full mb-2">
+                <span class="text-6xl">👨‍🏫</span>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-extrabold text-blue-600">LUYỆN THI TIN HỌC CƠ BẢN</h1>
+            <p class="text-gray-500 max-w-md mx-auto">Chào mừng các em học sinh! Hãy chọn chế độ chơi để bắt đầu ôn tập về Excel và PowerPoint nhé.</p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button onclick="startGame(1)" class="group bg-blue-primary text-white p-6 rounded-2xl font-bold hover:bg-blue-700 transition-all shadow-lg flex flex-col items-center gap-2">
+                    <span class="text-3xl">🔘</span>
+                    <span>PHẦN 1: TRẮC NGHIỆM</span>
+                    <span class="text-xs font-normal opacity-80">Chọn 1 trong 4 đáp án</span>
+                </button>
+                <button onclick="startGame(2)" class="group bg-pink-accent text-white p-6 rounded-2xl font-bold hover:opacity-90 transition-all shadow-lg flex flex-col items-center gap-2">
+                    <span class="text-3xl">⌨️</span>
+                    <span>PHẦN 2: ĐIỀN TỪ</span>
+                    <span class="text-xs font-normal opacity-80">Nhập đáp án chính xác</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Màn hình câu hỏi -->
+        <div id="quiz-screen" class="hidden animate-pop">
+            <div class="bg-blue-50 p-6 rounded-2xl mb-8 border-l-8 border-blue-400">
+                <h2 id="question-text" class="text-xl md:text-2xl font-bold text-blue-900 leading-relaxed"></h2>
+            </div>
+            
+            <!-- Trắc nghiệm options -->
+            <div id="mcq-options" class="grid grid-cols-1 gap-3 mb-6"></div>
+
+            <!-- Điền từ input -->
+            <div id="fill-input-container" class="hidden space-y-4 mb-6">
+                <div class="relative">
+                    <input type="text" id="answer-input" autofocus placeholder="Nhập đáp án..." 
+                        class="w-full p-4 pr-12 border-2 border-blue-100 rounded-xl focus:border-pink-400 outline-none text-lg font-semibold transition-colors">
+                    <span class="absolute right-4 top-4 opacity-30 text-2xl">✍️</span>
+                </div>
+                <div class="flex gap-3">
+                    <button id="hint-btn" onclick="showHint()" class="bg-yellow-100 text-yellow-700 px-6 py-3 rounded-xl font-bold hover:bg-yellow-200 transition-colors">
+                        💡 Gợi ý
+                    </button>
+                    <button onclick="checkFillAnswer()" class="flex-1 bg-blue-primary text-white font-bold py-3 rounded-xl hover:bg-blue-700 transition-all shadow-md">
+                        Kiểm tra kết quả ➜
+                    </button>
+                </div>
+                <p id="hint-text" class="hidden text-sm text-yellow-700 italic bg-yellow-50 p-4 rounded-xl border border-yellow-200"></p>
+            </div>
+
+            <!-- Phản hồi sau khi trả lời -->
+            <div id="feedback" class="hidden p-6 rounded-2xl mb-6 animate-pop border-2">
+                <div class="flex items-start gap-4">
+                    <div id="feedback-icon" class="text-4xl"></div>
+                    <div class="flex-1">
+                        <div id="feedback-msg" class="font-bold text-xl mb-2"></div>
+                        <div id="explanation" class="text-sm leading-relaxed custom-scrollbar max-h-40 overflow-y-auto pr-2"></div>
+                    </div>
+                </div>
+                <div class="flex justify-end mt-4">
+                    <button onclick="nextQuestion()" class="bg-gray-900 text-white px-10 py-3 rounded-xl font-bold hover:bg-black transition-all flex items-center gap-2">
+                        Tiếp theo <span>🚀</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Màn hình kết quả -->
+        <div id="result-screen" class="hidden text-center space-y-8 py-6 animate-pop">
+            <div class="relative inline-block">
+                <div class="text-8xl">🏆</div>
+                <div class="absolute -top-2 -right-2 bg-pink-accent text-white rounded-full w-12 h-12 flex items-center justify-center font-bold border-4 border-white">!</div>
+            </div>
+            <div>
+                <h2 class="text-3xl font-black text-blue-600 uppercase">Hoàn Thành Thử Thách!</h2>
+                <p class="text-gray-500 mt-2">Bạn đã nỗ lực rất tuyệt vời!</p>
+            </div>
+            <div class="bg-blue-50 p-8 rounded-3xl inline-block min-w-[200px]">
+                <span class="text-gray-400 block text-sm font-bold uppercase mb-1">Tổng điểm đạt được</span>
+                <div class="text-6xl font-black text-blue-primary" id="final-score">0</div>
+            </div>
+            <p id="result-message" class="text-lg font-medium text-gray-700 px-6"></p>
+            <button onclick="resetGame()" class="bg-gray-900 text-white py-4 px-12 rounded-2xl font-bold hover:bg-black shadow-xl transition-all flex items-center gap-3 mx-auto">
+                <span>Trang chủ</span> 🏠
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Danh sách 76 câu hỏi từ 125 đến 200
+        const rawData = [
+            { q: "Trong Microsoft Excel 2010, địa chỉ B$3 là địa chỉ gì?", a: "Địa chỉ hỗn hợp", explain: "Địa chỉ hỗn hợp là địa chỉ có một thành phần cố định (có dấu $) và một thành phần thay đổi (không có dấu $)." },
+            { q: "Trong Microsoft Excel 2010, nếu trong một ô tính có các kí hiệu #####, điều đó có nghĩa là gì?", a: "Độ dài của dãy giá trị vượt quá độ rộng của một ô và ô lân cận có chứa dữ liệu", explain: "Khi dữ liệu số hoặc ngày tháng dài hơn chiều rộng cột, Excel hiển thị ##### để báo bạn cần kéo rộng cột ra." },
+            { q: "Trong Microsoft Excel 2010, trong các dạng địa chỉ sau thì địa chỉ nào là địa chỉ tuyệt đối?", a: "$B$1:$D$10", explain: "Địa chỉ tuyệt đối có dấu $ trước cả tên cột và chỉ số hàng (ví dụ $A$1)." },
+            { q: "Trong Microsoft Excel 2010, muốn đưa con trỏ vào ô để sửa đổi dữ liệu trực tiếp trong ô, người ta nhấn phím:", a: "F2", explain: "Phím F2 giúp bạn vào chế độ chỉnh sửa ô mà không cần nhấp đúp chuột." },
+            { q: "Trong Microsoft Excel 2010, để nhập vào công thức tính toán cho một ô, người ta gõ ký tự đầu tiên là:", a: "Dấu bằng (=)", explain: "Mọi công thức trong Excel bắt buộc phải bắt đầu bằng dấu '='." },
+            { q: "Tại ô A2 có giá trị là 0. Tại ô B2 gõ vào công thức =5/A2 thì nhận được kết quả:", a: "#DIV/0!", explain: "Đây là lỗi chia cho số 0 (Division by zero)." },
+            { q: "Trong Microsoft Excel 2010, khi lập công thức muốn lấy địa chỉ tuyệt đối nhanh chóng người ta nhấn phím:", a: "F4", explain: "Phím F4 dùng để chuyển đổi qua lại giữa các loại địa chỉ (tương đối, tuyệt đối, hỗn hợp)." },
+            { q: "Trong Microsoft Excel 2010, một công thức luôn bắt đầu bằng ký tự nào?", a: "=", explain: "Dấu bằng là thông báo cho Excel biết bạn đang nhập một biểu thức tính toán." },
+            { q: "Khi viết sai tên hàm trong tính toán (ví dụ gõ =SUMM thay vì =SUM), chương trình thông báo lỗi nào?", a: "#NAME!", explain: "Lỗi này xuất hiện khi Excel không nhận diện được tên hàm bạn đã nhập." },
+            { q: "Để xuống dòng trong cùng một ô (Wrap Text thủ công), người ta sử dụng tổ hợp phím:", a: "Alt+Enter", explain: "Alt+Enter giúp bạn ngắt dòng ngay tại vị trí con trỏ trong cùng một ô tính." },
+            { q: "Khi nhập Ngày Tháng Năm không hợp lệ (ví dụ 32/01/2024), Excel coi đó là dữ liệu dạng nào?", a: "Chuỗi", explain: "Nếu không đúng định dạng ngày tháng, Excel sẽ hiểu đó là một chuỗi văn bản thông thường." },
+            { q: "Khi chiều dài dữ liệu kiểu số lớn hơn chiều rộng của ô thì sẽ hiển thị chuỗi kí tự:", a: "#", explain: "Cụ thể là chuỗi các ký tự ##### báo hiệu cột quá hẹp cho dữ liệu số." },
+            { q: "Để đánh dấu bôi đen các khối ô (cell) rời rạc nhau, người ta thực hiện:", a: "Giữ Ctrl + Nhấp chuột vào các ô", explain: "Phím Ctrl cho phép bạn chọn đa đối tượng không nằm kế nhau." },
+            { q: "Khối ô là tập hợp nhiều ô kế cận tạo thành hình chữ nhật, địa chỉ khối ô được thể hiện như thế nào là đúng?", a: "B1:H15", explain: "Địa chỉ khối gồm ô đầu góc trái trên và ô cuối góc phải dưới, cách nhau bởi dấu hai chấm (:)." },
+            { q: "Để chèn thêm 1 Cột (Column) trước cột hiện tại, người ta vào thẻ:", a: "Chọn thẻ Home -> Cells -> Insert -> Insert Sheet Columns", explain: "Menu này nằm trong nhóm Cells của thẻ Home." },
+            { q: "Để chèn một cột chen giữa cột A và cột B thì người ta phải chọn ô hiện hành tại cột nào?", a: "Cột B", explain: "Lệnh chèn cột luôn thêm cột mới vào bên trái cột đang được chọn." },
+            { q: "Cách nào sau đây KHÔNG dùng để hiệu chỉnh nội dung của một ô?", a: "Nhấp chuột một cell và Nhấp phím chuột phải, từ menu xổ xuống chọn Edit", explain: "Trong menu chuột phải của Excel không có lệnh 'Edit' trực tiếp cho nội dung ô." },
+            { q: "Để đổi tên một trang tính (Sheet), cách nhanh nhất là:", a: "Nhấp đúp chuột tại Sheet đó rồi đổi tên Sheet", explain: "Hoặc bạn có thể chuột phải vào tên Sheet và chọn Rename." },
+            { q: "Tại ô A2 có giá trị số 10, tại ô B2 gõ công thức =PRODUCT(A2,5) thì nhận được kết quả:", a: "50", explain: "Hàm PRODUCT là hàm tính tích (nhân). 10 x 5 = 50." },
+            { q: "Để tự động tính tổng của hai ô A1 và C1, người ta thực hiện ghi công thức:", a: "=A1+C1", explain: "Đây là cách lập công thức tính tổng đơn giản bằng toán tử cộng." },
+            { q: "Người ta sử dụng hàm MOD(Number, divisor) để thực hiện:", a: "Cho ra số dư của phép chia nguyên", explain: "Ví dụ =MOD(7,3) sẽ trả về 1." },
+            { q: "Tại ô D2 có công thức =B2*C2/100, sao chép công thức đến ô G6 thì sẽ có công thức là:", a: "E6*F6/100", explain: "Do sử dụng địa chỉ tương đối, khi dịch chuyển 3 cột sang phải và 4 dòng xuống dưới, địa chỉ tự động cập nhật tương ứng." },
+            { q: "Kết quả của công thức =INT(2.45) là:", a: "2", explain: "Hàm INT dùng để lấy phần nguyên của một số, làm tròn xuống số nguyên gần nhất." },
+            { q: "Kết quả của công thức =MIN(2,MOD(8,5)) là:", a: "2", explain: "MOD(8,5) bằng 3. MIN(2, 3) kết quả là 2." },
+            { q: "Để tính bình quân (trung bình cộng) cho cột Tổng Lương từ E6 đến E12, ta dùng công thức:", a: "=AVERAGE(E6:E12)", explain: "Hàm AVERAGE chuyên dùng để tính giá trị trung bình." },
+            { q: "Ô C2 chứa giá trị 54, gõ vào ô C4 công thức =MOD(C2,7) thì nhận được kết quả:", a: "5", explain: "54 chia 7 được 7 dư 5. Hàm MOD lấy số dư." },
+            { q: "Hàm dùng để tìm vị thứ (xếp hạng) của một số trong dãy số là hàm:", a: "RANK", explain: "RANK(số, vùng_dữ_liệu) giúp xác định thứ hạng của số đó." },
+            { q: "Ô C2 chứa giá trị 3.12456, gõ công thức =ROUND(C2,2) thì nhận được kết quả:", a: "3.12", explain: "Hàm ROUND làm tròn đến số chữ số thập phân chỉ định. Ở đây là 2 chữ số." },
+            { q: "Để tính tổng các ô từ B1 đến B4 thì công thức nào sau đây là đúng?", a: "=SUM(B1:B4)", explain: "Sử dụng hàm SUM với tham số là một vùng địa chỉ." },
+            { q: "Trong Microsoft Excel, sử dụng hàm nào để đổi tất cả các ký tự trong chuỗi sang chữ thường?", a: "Lower", explain: "LOWER giúp chuyển toàn bộ văn bản thành chữ thường." },
+            { q: "Kết quả thu được của công thức =LEN(“ABCDEF”) là:", a: "6", explain: "Hàm LEN đếm số lượng ký tự trong chuỗi, chuỗi 'ABCDEF' có 6 chữ số." },
+            { q: "Công thức nào sau đây là đúng cú pháp trong Excel?", a: "=SUM(A1:A7)", explain: "Đây là cấu trúc hàm SUM chuẩn nhất trong các lựa chọn." },
+            { q: "Hàm nào được sử dụng để thực hiện tìm kiếm theo hàng (dòng)?", a: "HLOOKUP", explain: "H là viết tắt của Horizontal (Nằm ngang/Theo hàng)." },
+            { q: "Tại ô A2 có giá trị là chuỗi 'Tinhoc', tại ô C2 gõ công thức =A2 thì nhận được kết quả gì?", a: "Tinhoc", explain: "Phép gán trực tiếp sẽ lấy toàn bộ giá trị của ô nguồn đưa vào ô đích." },
+            { q: "Muốn tính trung bình của một hàng hay cột, người ta sử dụng hàm nào?", a: "Hàm Average()", explain: "Average là hàm tính trung bình cộng cơ bản nhất." },
+            { q: "Tại ô A2 có giá trị là số 2008, tại ô B2 gõ công thức =LEN(A2) thì nhận được kết quả:", a: "4", explain: "Hàm LEN coi 2008 là chuỗi có 4 ký tự." },
+            { q: "Tại ô A2 có sẵn giá trị CHUỖI '2008', tại ô B2 gõ công thức =VALUE(A2) thì nhận được:", a: "Giá trị kiểu số 2008", explain: "Hàm VALUE chuyển đổi chuỗi có dạng số thành dữ liệu kiểu số." },
+            { q: "Tại ô C1 chứa chuỗi “DS1”, để ô B1 lấy được ký tự “S”, ta gõ công thức:", a: "=MID(C1,2,1)", explain: "Hàm MID lấy từ vị trí thứ 2, độ dài 1 ký tự." },
+            { q: "Để tính giá trị lớn nhất trong các ô thuộc khối ô C12:C15, ta gõ công thức:", a: "=MAX(C12:C15)", explain: "MAX dùng để tìm giá trị lớn nhất trong vùng chọn." },
+            { q: "Tại ô A1 có giá trị 7.325, tại ô B1 gõ công thức =ROUND(A1,2) thì nhận được kết quả:", a: "7.33", explain: "Số thứ ba sau dấu phẩy là 5 nên làm tròn lên thành 7.33." },
+            { q: "Dữ liệu: A1=5, A2=4, A3=9, A4=3, A5=10. Gõ =COUNTIF(A1:A5,”>=5”) thì nhận được:", a: "3", explain: "Các giá trị thỏa mãn >=5 là: 5, 9, 10 (tổng cộng có 3 giá trị)." },
+            { q: "Người ta gõ công thức =SUM(4,6,-2,9,s) thì nhận được kết quả là gì?", a: "#NAME?", explain: "Do ký tự 's' không được đặt trong ngoặc kép nên Excel hiểu nhầm là một tên hàm hoặc vùng bị sai." },
+            { q: "Tại ô A2 có giá trị là ngày 30/04/2016. Gõ công thức =DAY(A2)+MONTH(A2) kết quả là:", a: "34", explain: "DAY(A2)=30, MONTH(A2)=4. Tổng là 34." },
+            { q: "Tại ô B2 có giá trị là ngày 15/07/2016, gõ công thức =DAY(B2)-MONTH(B2) kết quả là:", a: "8", explain: "15 - 7 = 8." },
+            { q: "Tại ô A1 lưu ngày 15/10/1970, kết quả của hàm =MONTH(A1) là bao nhiêu?", a: "10", explain: "Hàm MONTH trích xuất giá trị tháng từ dữ liệu ngày tháng." },
+            { q: "Tại ô A2 có giá trị là ngày 30/04/2016. Tại ô B2 gõ công thức =YEAR(A2) kết quả là:", a: "2016", explain: "Hàm YEAR trích xuất giá trị năm." },
+            { q: "Để lấy được chữ “Học” trong chuỗi “Trung Tâm Tin Học”, ta dùng công thức:", a: "RIGHT(“Trung Tâm Tin Học”,3)", explain: "Chuỗi 'Học' nằm ở cuối chuỗi và có 3 ký tự." },
+            { q: "Trong Microsoft Excel, hàm nào được dùng để chuyển chữ thường thành chữ IN HOA?", a: "UPPER", explain: "UPPER giúp viết hoa toàn bộ chuỗi văn bản." },
+            { q: "Trong Microsoft PowerPoint, khi thực hiện Vào Home -> New Slide, điều gì xảy ra?", a: "Chèn thêm một slide mới vào ngay sau slide hiện hành", explain: "Lệnh New Slide mặc định thêm 1 trang mới sau trang đang chọn." },
+            { q: "Trong Microsoft PowerPoint, tên một tập tin trình diễn thường có đuôi mở rộng là:", a: ".pptx", explain: "Đây là định dạng file chuẩn của PowerPoint phiên bản mới." },
+            { q: "Trong Microsoft PowerPoint, để trình chiếu từ trang (slide) hiện tại, ta dùng tổ hợp phím:", a: "Shift+F5", explain: "F5 là từ đầu, Shift+F5 là từ trang hiện hành." },
+            { q: "Trong PowerPoint, phím tắt Ctrl+M có chức năng gì?", a: "Chèn thêm một Slide mới vào ngay sau Slide hiện hành", explain: "M là phím tắt cho New Slide." },
+            { q: "Muốn trình chiếu bài thuyết trình từ trang đầu tiên, thực hiện lệnh:", a: "Vào Slide Show -> Start Slide Show -> From Beginning", explain: "Lệnh này tương đương với phím tắt F5." },
+            { q: "Trong Microsoft PowerPoint, chế độ hiển thị (Presentation Views) nào sau đây KHÔNG có?", a: "Zoom View", explain: "Các chế độ chuẩn gồm Normal, Slide Sorter, Reading, Slide Show... Zoom View không phải là một View chính." },
+            { q: "Trong Microsoft Powerpoint, nhóm lệnh Set Up thuộc Ribbon nào sau đây?", a: "Slide Show", explain: "Ribbon Slide Show chứa các thiết lập trình chiếu như Set Up Slide Show." },
+            { q: "Trong MS PowerPoint ribbon nào sau đây có nút lệnh Apply To All?", a: "Transitions", explain: "Thường dùng để áp dụng 1 hiệu ứng chuyển trang cho toàn bộ các slide." },
+            { q: "Trong Microsoft PowerPoint, để chuyển sang chế độ đọc (Reading View), ta thực hiện:", a: "Vào View -> Presentation Views -> Reading View", explain: "Chế độ này giúp xem bài thuyết trình trong một cửa sổ có thanh công cụ tối giản." },
+            { q: "Trong khi thiết kế bài thuyết trình, thao tác nhấn phím CTRL + M có tác dụng:", a: "Chèn thêm một Slide mới vào ngay sau Slide hiện hành", explain: "Đây là phím tắt rất hay dùng để thêm trang mới." },
+            { q: "Phần mềm trình chiếu (PowerPoint) KHÔNG có chức năng cơ bản nào sau đây?", a: "Tính toán số học", explain: "Tính toán là chức năng chính của bảng tính (Excel), không phải của phần mềm trình chiếu." },
+            { q: "Trong Microsoft Powerpoint, Ribbon Animations dùng để làm gì?", a: "Tạo hiệu ứng động cho đối tượng trong Slide", explain: "Animations áp dụng cho nội dung bên trong slide (chữ, hình...), Transitions áp dụng cho cả slide." },
+            { q: "Để dùng lại một Slide từ tập tin PowerPoint khác (Reuse), ta thực hiện:", a: "Home -> Slides -> New Slide -> Reuse Slides…", explain: "Chức năng này giúp tiết kiệm thời gian bằng cách tận dụng nội dung có sẵn." },
+            { q: "Để nhân bản một số slide giống hệt slide hiện hành sau khi đã chọn chúng, ta vào:", a: "Vào Home -> Slides -> New Slide -> Duplicate Selected Slides", explain: "Lệnh Duplicate giúp tạo bản sao nhanh chóng." },
+            { q: "Để tạo hiệu ứng cho các đối tượng (hình ảnh, văn bản...), ta chọn thẻ nào?", a: "Animations", explain: "Thẻ Animations chứa tất cả các hiệu ứng xuất hiện, nhấn mạnh và biến mất." },
+            { q: "Để tạo liên kết (Hyperlink) chuyển đến trang slide bất kỳ trong cùng một file, ta vào:", a: "Chọn đối tượng -> Insert -> Links -> Hyperlink to -> Slide…", explain: "Insert Hyperlink cho phép liên kết đến file bên ngoài hoặc vị trí trong cùng tài liệu." },
+            { q: "Để tạo liên kết chuyển đến trang cuối cùng (Last Slide) bằng hành động nhấp chuột:", a: "Chọn đối tượng -> Insert -> Action -> Hyperlink to -> Last slide", explain: "Lệnh Action cho phép gán hành động nhanh cho đối tượng." },
+            { q: "Để bắt đầu trình diễn trang thuyết trình (slide) từ trang đầu tiên, người ta nhấn phím:", a: "F5", explain: "Phím tắt kinh điển để bắt đầu buổi thuyết trình." },
+            { q: "Chức năng nào cho phép thay đổi bố cục (Layout) của trang slide đã chọn?", a: "Vào Home -> Slides -> Layout", explain: "Layout giúp bạn sắp xếp vị trí các khung chứa tiêu đề và nội dung." },
+            { q: "Để tạo thêm một trang thuyết trình (slide) mới bằng phím tắt, ta dùng:", a: "Ctrl + M", explain: "Dùng phím tắt giúp thao tác thiết kế nhanh hơn rất nhiều." },
+            { q: "Để gõ tiêu đề (Header/Footer), đánh số trang (Slide Number) cho các Slide, ta vào:", a: "Chọn Insert -> Text -> Slide Number", explain: "Hoặc có thể vào Insert -> Header & Footer." },
+            { q: "Ribbon Design -> nhóm Theme trong PowerPoint được sử dụng để làm gì?", a: "Định dạng giao diện của Slide", explain: "Theme bao gồm bộ màu sắc, font chữ và hình nền đồng nhất." },
+            { q: "Trong Microsoft Powerpoint, Ribbon Transitions được sử dụng để làm gì?", a: "Định dạng hiệu ứng lật trang", explain: "Transitions là hiệu ứng chuyển cảnh khi từ slide này sang slide kia." },
+            { q: "Để thiết lập một Slide Master (trang chủ quản lý định dạng chung), ta thực hiện:", a: "Vào View -> Master View -> Slide Master", explain: "Slide Master giúp bạn thay đổi định dạng một lần và áp dụng cho toàn bộ bài thuyết trình." },
+            { q: "Trong Microsoft Excel, tổ hợp phím Alt + Enter dùng để:", a: "Xuống dòng trong cùng một ô", explain: "Giúp trình bày nội dung dài trong một ô tính gọn gàng hơn." },
+            { q: "Trong Microsoft Excel, hàm nào dùng để đếm số lượng ô có chứa dữ liệu số?", a: "COUNT", explain: "Hàm COUNT chỉ đếm các ô có giá trị số." },
+            { q: "Địa chỉ $A1 là loại địa chỉ gì trong Excel?", a: "Địa chỉ hỗn hợp", explain: "Hỗn hợp vì cố định cột A nhưng dòng 1 có thể thay đổi." },
+            { q: "Trong PowerPoint, để kết thúc việc trình chiếu sớm, ta nhấn phím:", a: "Esc", explain: "Phím Escape giúp thoát ngay khỏi chế độ Slide Show." }
+        ];
+
+        let questions = [];
+        let score = 0;
+        let currentIndex = 0;
+        let gameMode = 1; // 1: MCQ, 2: Fill
+        let answered = false;
+
+        function startGame(mode) {
+            gameMode = mode;
+            score = 0;
+            currentIndex = 0;
+            questions = [...rawData]; // 76 câu
+            
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            document.getElementById('game-header').classList.remove('hidden');
+            
+            updateHeader();
+            showQuestion();
+        }
+
+        function showQuestion() {
+            answered = false;
+            const q = questions[currentIndex];
+            document.getElementById('current-q').innerText = currentIndex + 1;
+            document.getElementById('question-text').innerText = q.q;
+            document.getElementById('feedback').classList.add('hidden');
+            
+            if (gameMode === 1) {
+                setupMCQ(q);
+            } else {
+                setupFill(q);
+            }
+        }
+
+        function setupMCQ(q) {
+            document.getElementById('mcq-options').classList.remove('hidden');
+            document.getElementById('fill-input-container').classList.add('hidden');
+            
+            const optionsDiv = document.getElementById('mcq-options');
+            optionsDiv.innerHTML = '';
+            
+            // Lấy 1 đúng, 3 sai ngẫu nhiên
+            let opts = [q.a];
+            let pool = rawData.filter(x => x.a !== q.a).map(x => x.a);
+            while(opts.length < 4) {
+                let r = pool[Math.floor(Math.random() * pool.length)];
+                if(!opts.includes(r)) opts.push(r);
+            }
+            opts.sort(() => Math.random() - 0.5);
+
+            opts.forEach(text => {
+                const b = document.createElement('button');
+                b.className = 'option-btn p-4 rounded-2xl font-bold bg-white shadow-sm flex items-center gap-3';
+                b.innerHTML = `<span class="w-8 h-8 rounded-full bg-blue-50 flex items-center justify-center text-blue-500 text-sm">?</span> ${text}`;
+                b.onclick = () => checkMCQ(text, b);
+                optionsDiv.appendChild(b);
+            });
+        }
+
+        function setupFill(q) {
+            document.getElementById('mcq-options').classList.add('hidden');
+            document.getElementById('fill-input-container').classList.remove('hidden');
+            const input = document.getElementById('answer-input');
+            input.value = '';
+            input.focus();
+            document.getElementById('hint-text').classList.add('hidden');
+        }
+
+        function checkMCQ(selected, btn) {
+            if (answered) return;
+            answered = true;
+            const q = questions[currentIndex];
+            const allBtns = document.querySelectorAll('.option-btn');
+            
+            if (selected === q.a) {
+                btn.classList.add('correct');
+                btn.querySelector('span').innerHTML = '✅';
+                btn.querySelector('span').classList.replace('bg-blue-50', 'bg-green-100');
+                score += 10;
+                showFeedback(true, q.explain);
+            } else {
+                btn.classList.add('wrong');
+                btn.querySelector('span').innerHTML = '❌';
+                btn.querySelector('span').classList.replace('bg-blue-50', 'bg-red-100');
+                allBtns.forEach(b => {
+                    if (b.innerText.includes(q.a)) {
+                        b.classList.add('correct');
+                        b.querySelector('span').innerHTML = '✅';
+                    }
+                });
+                showFeedback(false, q.explain);
+            }
+            updateHeader();
+        }
+
+        function checkFillAnswer() {
+            if (answered) return;
+            const userVal = document.getElementById('answer-input').value.trim();
+            if (!userVal) return;
+            
+            answered = true;
+            const q = questions[currentIndex];
+            if (userVal.toLowerCase() === q.a.toLowerCase()) {
+                score += 10;
+                showFeedback(true, q.explain);
+            } else {
+                showFeedback(false, `Đáp án chính xác là: ${q.a}. <br>${q.explain}`);
+            }
+            updateHeader();
+        }
+
+        function showHint() {
+            const q = questions[currentIndex];
+            const hint = document.getElementById('hint-text');
+            hint.innerText = `Gợi ý: Đáp án có ${q.a.length} ký tự. Bắt đầu bằng chữ "${q.a[0]}"`;
+            hint.classList.remove('hidden');
+        }
+
+        function showFeedback(isCorrect, text) {
+            const fb = document.getElementById('feedback');
+            fb.classList.remove('hidden');
+            fb.className = isCorrect ? 
+                "p-6 rounded-2xl mb-6 animate-pop border-2 bg-green-50 border-green-200" : 
+                "p-6 rounded-2xl mb-6 animate-pop border-2 bg-red-50 border-red-200";
+            
+            document.getElementById('feedback-icon').innerText = isCorrect ? "✅" : "❌";
+            document.getElementById('feedback-msg').innerText = isCorrect ? "Giỏi lắm!" : "Cần xem lại!";
+            document.getElementById('feedback-msg').className = isCorrect ? "font-bold text-xl mb-2 text-green-700" : "font-bold text-xl mb-2 text-red-700";
+            document.getElementById('explanation').innerHTML = `<strong>Giải thích:</strong> ${text}`;
+        }
+
+        function nextQuestion() {
+            currentIndex++;
+            if (currentIndex < questions.length) {
+                showQuestion();
+            } else {
+                finishGame();
+            }
+        }
+
+        function finishGame() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('game-header').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = score;
+            
+            let comment = "";
+            if(score >= 700) comment = "Tuyệt đỉnh! Bạn thực sự là một cao thủ Excel và PowerPoint đó! ✨";
+            else if(score >= 400) comment = "Làm tốt lắm! Bạn đã nắm chắc kiến thức căn bản rồi. 😊";
+            else comment = "Đừng nản lòng nhé! Hãy chơi lại để ghi nhớ kiến thức kỹ hơn nào. 💪";
+            document.getElementById('result-message').innerText = comment;
+        }
+
+        function updateHeader() {
+            document.getElementById('score-display').innerText = `Điểm: ${score}`;
+        }
+
+        function resetGame() {
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('start-screen').classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>
